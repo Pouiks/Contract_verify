@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+.env.local
+.env.production.local
+.env.development.local
+.env.test.local
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Build outputs
+frontend/build/
+backend/dist/
+backend/build/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Contracts data (confidential)
+data/contracts/
+
+# Test coverage
+coverage/
+*.lcov
+
+# Prisma
+backend/prisma/migrations/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Docker
+.dockerignore
+
+# Temporary files
+*.tmp
+.cache/
+
+/backend/node_modules/
+/frontend/node_modules/

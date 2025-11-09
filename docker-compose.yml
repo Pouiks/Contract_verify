@@ -1,0 +1,96 @@
+services:
+  # Base de données PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: contractguard-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: contractguard
+      POSTGRES_PASSWORD: secure_password_2024
+      POSTGRES_DB: contractguard_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - contractguard-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contractguard -d contractguard_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service Ollama pour l'analyse IA
+  ollama:
+    image: ollama/ollama:latest
+    container_name: contractguard-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - contractguard-network
+    # Décommenter si vous avez un GPU NVIDIA pour accélérer l'analyse
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Backend API Node.js
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: contractguard-backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://contractguard:secure_password_2024@db:5432/contractguard_db
+      CONTRACTS_STORAGE_PATH: /data/contracts
+      OLLAMA_HOST: http://ollama:11434
+      USE_AI_ANALYSIS: "true"
+    volumes:
+      - contracts_data:/data/contracts
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    networks:
+      - contractguard-network
+
+  # Frontend Next.js
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: contractguard-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_TELEMETRY_DISABLED: 1
+    depends_on:
+      - backend
+    networks:
+      - contractguard-network
+
+# Volumes nommés pour la persistance des données
+volumes:
+  postgres_data:
+    driver: local
+  contracts_data:
+    driver: local
+  ollama_models:
+    driver: local
+
+# Réseau interne pour la communication entre services
+networks:
+  contractguard-network:
+    driver: bridge
+

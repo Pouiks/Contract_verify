@@ -1,0 +1,71 @@
+// Prisma schema for Contrat Guard
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContractStatus {
+  UPLOADED
+  PROCESSING
+  DONE
+  ERROR
+}
+
+enum CriteriaStatus {
+  OK
+  A_NEGOCIER
+  MANQUANT
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Contract {
+  id                String           @id @default(uuid())
+  name              String
+  originalFilename  String           @map("original_filename")
+  storagePath       String           @map("storage_path")
+  status            ContractStatus   @default(UPLOADED)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  
+  analysis          ContractAnalysis?
+
+  @@map("contracts")
+}
+
+model ContractAnalysis {
+  id            String                      @id @default(uuid())
+  contractId    String                      @unique @map("contract_id")
+  overallScore  Int                         @map("overall_score")
+  createdAt     DateTime                    @default(now()) @map("created_at")
+  
+  contract      Contract                    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  criteria      ContractAnalysisCriteria[]
+
+  @@map("contract_analysis")
+}
+
+model ContractAnalysisCriteria {
+  id          String         @id @default(uuid())
+  analysisId  String         @map("analysis_id")
+  code        String
+  label       String
+  status      CriteriaStatus
+  riskLevel   RiskLevel      @map("risk_level")
+  summary     String
+  details     Json
+  
+  analysis    ContractAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@map("contract_analysis_criteria")
+}
+
